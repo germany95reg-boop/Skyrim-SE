@@ -26,6 +26,18 @@ import java.util.Locale;
 
 /** Read-only Skyrim SE file inspector via Android Storage Access Framework. */
 public final class ResourceInspectorActivity extends Activity {
+    private final long ddsCacheBudget=Math.min(64L*1024*1024,
+        Math.max(4L*1024*1024,Runtime.getRuntime().maxMemory()/16));
+    private final DdsPreviewCache ddsPreviewCache=new DdsPreviewCache(ddsCacheBudget);
+    @Override public void onTrimMemory(int level){
+        super.onTrimMemory(level);
+        if(level>=80||level==15)ddsPreviewCache.resize(0);
+        else if(level>=10)ddsPreviewCache.resize(ddsCacheBudget/4);
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        ddsPreviewCache.resize(ddsCacheBudget);
+    }
     private static final int PICK_DATA=707, PICK_RESOURCE=708, PICK_PLUGIN=709, PICK_GROUPS=710, PICK_NESTED_CELL=711, PICK_NESTED_WRLD=712, PICK_MODEL_BSA=713, PICK_DATA_MODELS=714, PICK_VULKAN_PREVIEW=715;
     public static final String PREF_REPORT="resource_inspector_report";
     private SharedPreferences prefs;
@@ -882,8 +894,9 @@ public final class ResourceInspectorActivity extends Activity {
                 throw new java.io.IOException("Загрузка DDS отменена");
             try(InputStream in=getContentResolver().openInputStream(match.getValue().uri)){
                 if(in==null)continue;
-                DdsBcDecoder.Image original=BsaDdsPixelReader.preview(
-                    in,match.getValue().entry,match.getValue().flags);
+                DdsBcDecoder.Image original=BsaDdsPixelReader.previewCached(
+                    in,match.getValue().entry,match.getValue().flags,
+                    match.getValue().uri.toString(),ddsPreviewCache);
                 DdsBcDecoder.Image image=DdsPreviewDownsampler.fit(
                     original,DdsPreviewDownsampler.MAX_SIDE);
                 long pixels=(long)image.width*image.height;
@@ -1201,5 +1214,5 @@ public final class ResourceInspectorActivity extends Activity {
         }
         return items;
     }
-    @Override protected void onDestroy(){closed=true;automaticAnalysisSequence++;multiArchiveScanSequence++;nifVerificationSequence++;super.onDestroy();}
+    @Override protected void onDestroy(){closed=true;automaticAnalysisSequence++;multiArchiveScanSequence++;nifVerificationSequence++;ddsPreviewCache.resize(0);super.onDestroy();}
 }
