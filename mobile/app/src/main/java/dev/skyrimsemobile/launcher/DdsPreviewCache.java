@@ -24,10 +24,10 @@ public final class DdsPreviewCache {
         if(key==null||image==null||image.argb==null||image.width<1||image.height<1||
            (long)image.width*image.height!=image.argb.length)
             throw new IllegalArgumentException("invalid texture");
-        DdsBcDecoder.Image old=entries.remove(key);
-        if(old!=null)bytes-=weight(old);
         long size=weight(image);
         if(size>budget){rejected++;return;}
+        DdsBcDecoder.Image old=entries.remove(key);
+        if(old!=null)bytes-=weight(old);
         Iterator<Map.Entry<String,DdsBcDecoder.Image>> it=entries.entrySet().iterator();
         while(bytes>budget-size&&it.hasNext()){
             bytes-=weight(it.next().getValue());it.remove();evictions++;
