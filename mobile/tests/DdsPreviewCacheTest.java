@@ -28,6 +28,9 @@ public final class DdsPreviewCacheTest {
         check(adaptive.stats().budget==16&&adaptive.stats().evictions==1);
         adaptive.resize(0);check(adaptive.size()==0&&adaptive.pixelBytes()==0);
         adaptive.resize(32);adaptive.put("b",b);check(adaptive.get("b")==b);
+        DdsBcDecoder.Image keep=image(2);adaptive.put("keep",keep);
+        adaptive.put("keep",image(9));
+        check(adaptive.get("keep")==keep,"oversized replacement preserves prior entry");
         try{adaptive.resize(-1);throw new AssertionError("negative budget accepted");}
         catch(IllegalArgumentException expected){check(adaptive.stats().budget==32);}
         System.out.println("PASS DdsPreviewCacheTest");
